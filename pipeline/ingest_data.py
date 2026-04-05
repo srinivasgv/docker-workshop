@@ -4,6 +4,7 @@
 import pandas as pd
 from sqlalchemy import create_engine
 from tqdm.auto import tqdm
+import click
 
 dtype = {
     "VendorID": "Int64",
@@ -29,21 +30,11 @@ parse_dates = [
     "tpep_dropoff_datetime"
 ]
 
-def run():
-    year = 2021
-    month = 1
-    pg_user = 'root'
-    pg_password = 'root'
-    pg_host = 'localhost'
-    pg_port = 5432
-    pg_db = 'ny_taxi'
-    chunksize = 100000
-    target_table = 'yellow_taxi_data'
-
+def run(year, month, pg_user, pg_password, pg_host, pg_port, pg_db, chunksize, target_table):
     prefix = 'https://github.com/DataTalksClub/nyc-tlc-data/releases/download/yellow'
     url = f'{prefix}/yellow_tripdata_{year}-{month:02d}.csv.gz'
 
-    engine = create_engine(f'postgresql+psycopg://{pg_user}:{pg_password}@{pg_host}:{pg_port}/{pg_db}')
+    engine = create_engine(f'postgresql+psycopg2://{pg_user}:{pg_password}@{pg_host}:{pg_port}/{pg_db}')
 
     df_iter = pd.read_csv(
         url,
@@ -63,5 +54,19 @@ def run():
         df_chunk.to_sql(name=target_table, con=engine, if_exists='append')
 
 
+@click.command()
+@click.option('--year', default=2021, type=int)
+@click.option('--month', default=1, type=int)
+@click.option('--pg_user', default='root')
+@click.option('--pg_password', default='root')
+@click.option('--pg_host', default='localhost')
+@click.option('--pg_port', default=5432, type=int)
+@click.option('--pg_db', default='ny_taxi')
+@click.option('--chunksize', default=100000, type=int)
+@click.option('--target_table', default='yellow_taxi_data')
+def main(year, month, pg_user, pg_password, pg_host, pg_port, pg_db, chunksize, target_table):
+    run(year, month, pg_user, pg_password, pg_host, pg_port, pg_db, chunksize, target_table)
+
+
 if __name__ == '__main__':
-    run()
+    main()
